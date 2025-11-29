@@ -1,0 +1,67 @@
+<h2>Face Attendance System</h2>
+
+<label>Name:</label>
+<input id="name"><br><br>
+
+<video id="video" width="300" height="220" autoplay></video><br>
+<button id="captureBtn">Capture & Add Student</button><br><br>
+
+<button onclick="trainModel()">Train Model</button><br><br>
+
+<button id="attendanceBtn">Mark Attendance</button>
+
+<canvas id="canvas" width="300" height="220" style="display:none;"></canvas>
+
+<script>
+const SERVER = "http://127.0.0.1:5000";
+
+// Open camera
+navigator.mediaDevices.getUserMedia({video:true})
+.then(stream => document.getElementById("video").srcObject = stream);
+
+document.getElementById("captureBtn").onclick = async function() {
+    const name = document.getElementById("name").value;
+    if(!name) { alert("Enter name"); return; }
+
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+    let ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0,0,canvas.width, canvas.height);
+
+    let imageData = canvas.toDataURL("image/jpeg");
+
+    let res = await fetch(SERVER + "/api/add-student", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({name:name, photo:imageData})
+    });
+    let data = await res.json();
+    alert(data.message);
+}
+
+async function trainModel(){
+    let res = await fetch(SERVER + "/api/train");
+    let data = await res.json();
+    alert(data.message);
+}
+
+document.getElementById("attendanceBtn").onclick = async function(){
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+    let ctx = canvas.getContext("2d");
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    let imageData = canvas.toDataURL("image/jpeg");
+
+    let res = await fetch(SERVER + "/api/attendance", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({photo:imageData})
+    });
+    let data = await res.json();
+    if(data.found.length > 0){
+        alert("Attendance marked: " + data.found.join(", "));
+    } else {
+        alert("No face recognized");
+    }
+}
+</script>
